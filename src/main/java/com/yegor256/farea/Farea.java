@@ -355,30 +355,38 @@ public final class Farea {
 
     private Long tail(final Path log, final AtomicBoolean finished) throws IOException {
         long pos = 0L;
-        while (!finished.get()) {
-            if (!log.toFile().exists()) {
-                continue;
+        while (true) {
+            final boolean done = finished.get();
+            if (log.toFile().exists()) {
+                pos = this.flush(log, pos, done);
             }
-            try (RandomAccessFile reader = new RandomAccessFile(log.toFile(), "r")) {
-                final long length = log.toFile().length();
-                if (length < pos) {
-                    break;
-                }
-                if (length > pos) {
-                    reader.seek(pos);
-                    while (true) {
-                        final String line = reader.readLine();
-                        if (line == null) {
-                            break;
-                        }
-                        Logger.debug(this, line);
-                    }
-                    pos = reader.getFilePointer();
-                }
+            if (done) {
+                break;
             }
             Farea.sleep();
         }
         return pos;
+    }
+
+    private long flush(final Path log, final long pos,
+        final boolean last) throws IOException {
+        long result = pos;
+        try (RandomAccessFile reader = new RandomAccessFile(log.toFile(), "r")) {
+            final long length = reader.length();
+            if (length < pos) {
+                result = length;
+            } else if (length > pos) {
+                final byte[] bytes = new byte[(int) (length - pos)];
+                reader.seek(pos);
+                reader.readFully(bytes);
+                final Chunk chunk = new Chunk(bytes, last);
+                for (final String line : chunk.lines()) {
+                    Logger.debug(this, line);
+                }
+                result = pos + (long) chunk.consumed();
+            }
+        }
+        return result;
     }
 
     private static void sleep() {
