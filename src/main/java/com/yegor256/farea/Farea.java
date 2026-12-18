@@ -9,7 +9,6 @@ import com.jcabi.log.VerboseRunnable;
 import com.yegor256.Jaxec;
 import java.io.File;
 import java.io.IOException;
-import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -354,27 +353,16 @@ public final class Farea {
     }
 
     private Long tail(final Path log, final AtomicBoolean finished) throws IOException {
+        final Tail tail = new Tail(line -> Logger.debug(this, line));
         long pos = 0L;
-        while (!finished.get()) {
-            if (!log.toFile().exists()) {
-                continue;
+        while (true) {
+            final boolean done = finished.get();
+            if (log.toFile().exists()) {
+                pos = tail.read(log, pos);
             }
-            try (RandomAccessFile reader = new RandomAccessFile(log.toFile(), "r")) {
-                final long length = log.toFile().length();
-                if (length < pos) {
-                    break;
-                }
-                if (length > pos) {
-                    reader.seek(pos);
-                    while (true) {
-                        final String line = reader.readLine();
-                        if (line == null) {
-                            break;
-                        }
-                        Logger.debug(this, line);
-                    }
-                    pos = reader.getFilePointer();
-                }
+            if (done) {
+                tail.close();
+                break;
             }
             Farea.sleep();
         }
