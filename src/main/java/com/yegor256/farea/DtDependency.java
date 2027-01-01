@@ -20,37 +20,25 @@ final class DtDependency implements Dependency {
     private final Pom pom;
 
     /**
-     * Group.
+     * One-based position in the dependency list.
      */
-    private final String group;
-
-    /**
-     * Artifact.
-     */
-    private final String artifact;
+    private final int position;
 
     /**
      * Ctor.
      *
      * @param file The POM
-     * @param grp GroupId
-     * @param art ArtifactId
+     * @param index Dependency position
      */
-    DtDependency(final Pom file, final String grp, final String art) {
+    DtDependency(final Pom file, final int index) {
         this.pom = file;
-        this.group = grp;
-        this.artifact = art;
+        this.position = index;
     }
 
     @Override
     public Dependency scope(final String scp) throws IOException {
         this.pom.modify(
-            new Directives().xpath(
-                String.format(
-                    "/project/dependencies/dependency[groupId='%s' and artifactId='%s']",
-                    this.group, this.artifact
-                )
-            ).addIf("scope").set(scp)
+            this.entry().addIf("scope").set(scp)
         );
         return this;
     }
@@ -58,13 +46,14 @@ final class DtDependency implements Dependency {
     @Override
     public Dependency classifier(final String classifier) throws IOException {
         this.pom.modify(
-            new Directives().xpath(
-                String.format(
-                    "/project/dependencies/dependency[groupId='%s' and artifactId='%s']",
-                    this.group, this.artifact
-                )
-            ).addIf("classifier").set(classifier)
+            this.entry().addIf("classifier").set(classifier)
         );
         return this;
+    }
+
+    private Directives entry() {
+        return new Directives().xpath(
+            String.format("/project/dependencies/dependency[%d]", this.position)
+        ).strict(1);
     }
 }

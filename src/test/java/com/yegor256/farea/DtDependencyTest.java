@@ -56,4 +56,22 @@ final class DtDependencyTest {
             )
         );
     }
+
+    @Test
+    void updatesOnlyTheAppendedDependency(@Mktmp final Path dir) throws IOException {
+        final Pom pom = new Pom(dir.resolve("pom.xml"));
+        final Dependencies deps = new DtDependencies(dir, pom);
+        final Dependency first = deps.append("junit", "junit", "4.13.2");
+        final Dependency second = deps.append("junit", "junit", "4.13.2");
+        first.classifier("sources");
+        second.scope("test");
+        MatcherAssert.assertThat(
+            "Each handle updates only its own dependency",
+            XhtmlMatchers.xhtml(pom.xml()),
+            XhtmlMatchers.hasXPaths(
+                "//dependency[1][classifier='sources' and not(scope)]",
+                "//dependency[2][scope='test' and not(classifier)]"
+            )
+        );
+    }
 }

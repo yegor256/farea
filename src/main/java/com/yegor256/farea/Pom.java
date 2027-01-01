@@ -105,9 +105,10 @@ final class Pom {
      * <p>This method is thread-safe.</p>
      *
      * @param dirs Directives
+     * @return The updated POM
      * @throws IOException If fails
      */
-    void modify(final Iterable<Directive> dirs) throws IOException {
+    XML modify(final Iterable<Directive> dirs) throws IOException {
         if (this.path.toFile().getParentFile().mkdirs()) {
             Logger.debug(
                 this, "Directory created at %[file]s",
@@ -116,12 +117,11 @@ final class Pom {
         }
         this.lock.lock();
         try {
-            Files.write(
-                this.path,
-                new XMLDocument(
-                    new Xembler(dirs).applyQuietly(this.before().inner())
-                ).toString().getBytes(StandardCharsets.UTF_8)
+            final XML updated = new XMLDocument(
+                new Xembler(dirs).applyQuietly(this.before().inner())
             );
+            Files.write(this.path, updated.toString().getBytes(StandardCharsets.UTF_8));
+            return updated;
         } finally {
             this.lock.unlock();
         }

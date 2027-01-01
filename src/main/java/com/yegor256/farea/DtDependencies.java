@@ -39,16 +39,18 @@ final class DtDependencies implements Dependencies {
     @Override
     public Dependency append(final String group, final String artifact,
         final String version) throws IOException {
-        this.pom.modify(
-            new Directives()
-                .xpath("/project")
-                .addIf("dependencies")
-                .add("dependency")
-                .add("groupId").set(group).up()
-                .add("artifactId").set(artifact).up()
-                .add("version").set(version).up()
+        return new DtDependency(
+            this.pom,
+            this.pom.modify(
+                new Directives()
+                    .xpath("/project")
+                    .addIf("dependencies")
+                    .add("dependency")
+                    .add("groupId").set(group).up()
+                    .add("artifactId").set(artifact).up()
+                    .add("version").set(version).up()
+            ).nodes("/project/dependencies/dependency").size()
         );
-        return new DtDependency(this.pom, group, artifact);
     }
 
     @Override
